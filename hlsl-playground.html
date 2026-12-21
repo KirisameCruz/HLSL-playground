@@ -460,6 +460,134 @@
     .sidebar-search:focus {
       border-color: var(--accent);
     }
+    .cloud-sync-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 20, 30, 0.55);
+      flex-shrink: 0;
+    }
+    .cloud-status-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .cloud-status-btn:hover {
+      background: rgba(56, 189, 248, 0.09);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--text);
+    }
+    .cloud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #64748b;
+      flex-shrink: 0;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .cloud-dot.online {
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.65);
+    }
+    .cloud-dot.syncing {
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      animation: cloudPulse 0.9s ease-in-out infinite alternate;
+    }
+    .cloud-dot.error {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+    }
+    @keyframes cloudPulse {
+      from { opacity: 0.45; }
+      to { opacity: 1; }
+    }
+    .cloud-status-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cloud-mini-btn {
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .cloud-mini-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .cloud-summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .cloud-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cloud-summary-key {
+      color: var(--muted);
+    }
+    .cloud-summary-val {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cloud-field-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: -7px;
+    }
+    .cloud-error-msg {
+      font-size: 12px;
+      color: #fca5a5;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: none;
+    }
+    .cloud-snap-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .cloud-snap-row .modal-select {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+    }
+    .cloud-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
     .sidebar-scroll {
       flex: 1;
       overflow-y: auto;
@@ -2645,6 +2773,14 @@
       <div class="sidebar-top">
         <input id="sidebarSearch" class="sidebar-search" type="search" placeholder="搜索课程或作品..." />
       </div>
+      <div id="cloudSyncBar" class="cloud-sync-bar" aria-label="云同步状态栏">
+        <button type="button" id="cloudStatusBtn" class="cloud-status-btn" title="打开云同步账号面板">
+          <span id="cloudDot" class="cloud-dot"></span>
+          <span id="cloudStatusText" class="cloud-status-text">云同步 · 登录</span>
+        </button>
+        <button type="button" id="cloudQuickSyncBtn" class="cloud-mini-btn" title="立即双向智能合并同步" style="display:none">↻</button>
+        <button type="button" id="cloudSettingsBtn" class="cloud-mini-btn" title="云同步设置与历史快照">⚙</button>
+      </div>
       <div class="sidebar-scroll">
         <div class="sidebar-section">
           <div class="section-header">
@@ -2931,6 +3067,64 @@
       <div class="modal-actions">
         <button id="modalCancelBtn">取消</button>
         <button id="modalConfirmBtn" class="primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cloudModalOverlay" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="云同步账号与历史快照">
+    <div class="modal-card" style="max-width:390px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="modal-title">☁ 云同步账号</div>
+        <button type="button" id="cloudModalCloseBtn" class="icon-btn" title="关闭">✕</button>
+      </div>
+      <div id="cloudErrorMsg" class="cloud-error-msg"></div>
+
+      <!-- 未登录态 -->
+      <div id="cloudLoginView" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="modal-desc">输入自定义账号 ID 和口令即可开启跨设备同步（首次使用自动创建账号）。同步时会按修改时间智能合并两边作品，绝不互相覆盖。</div>
+        <label class="cloud-field-label" for="cloudIdInput">账号 ID（2~32 位字母/数字/_/-）</label>
+        <input id="cloudIdInput" class="modal-input" type="text" placeholder="例如：kirisame" autocomplete="username" />
+        <label class="cloud-field-label" for="cloudPassInput">口令（4~64 位，服务端加密哈希保存）</label>
+        <input id="cloudPassInput" class="modal-input" type="password" placeholder="输入同步口令" autocomplete="current-password" />
+        <div class="modal-actions">
+          <button type="button" id="cloudLoginCancelBtn">取消</button>
+          <button type="button" id="cloudLoginSubmitBtn" class="primary">登录 / 注册并同步</button>
+        </div>
+      </div>
+
+      <!-- 已登录态 -->
+      <div id="cloudAccountView" style="display:none;flex-direction:column;gap:10px;">
+        <div class="cloud-summary-box">
+          <div class="cloud-summary-row">
+            <span class="cloud-summary-key">当前账号</span>
+            <span id="cloudSummaryId" class="cloud-summary-val">--</span>
+          </div>
+          <div class="cloud-summary-row">
+            <span class="cloud-summary-key">云端版本 / 作品</span>
+            <span id="cloudSummaryMeta" class="cloud-summary-val">r0 · 0 个作品</span>
+          </div>
+          <div class="cloud-summary-row">
+            <span class="cloud-summary-key">最近同步</span>
+            <span id="cloudSummaryTime" class="cloud-summary-val">尚未同步</span>
+          </div>
+        </div>
+        <div class="cloud-btn-grid">
+          <button type="button" id="cloudMergeNowBtn" class="primary">↻ 立即智能合并</button>
+          <button type="button" id="cloudPullOverwriteBtn">↓ 以云端覆盖本地</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="cloud-field-label" style="margin-bottom:0">历史快照回滚（服务端自动保留最近 15 份）</div>
+          <div class="cloud-snap-row">
+            <select id="cloudSnapshotSelect" class="modal-select">
+              <option value="">暂无历史快照</option>
+            </select>
+            <button type="button" id="cloudRestoreSnapBtn">恢复</button>
+          </div>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between;">
+          <button type="button" id="cloudLogoutBtn" class="danger-btn">退出登录</button>
+          <button type="button" id="cloudDoneBtn">完成</button>
+        </div>
       </div>
     </div>
   </div>
@@ -6331,6 +6525,7 @@ void main() {
     let library = {
       folders: [],
       works: [],
+      deletedIds: {},
       activeRef: { kind: 'preset', id: 'lesson4' },
       sidebarCollapsed: false,
       coursesCollapsed: false,
@@ -6352,6 +6547,7 @@ void main() {
           const parsed = JSON.parse(raw);
           library.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
           library.works = Array.isArray(parsed.works) ? parsed.works : [];
+          library.deletedIds = (parsed.deletedIds && typeof parsed.deletedIds === 'object') ? parsed.deletedIds : {};
           if (parsed.activeRef && parsed.activeRef.kind && parsed.activeRef.id) {
             library.activeRef = parsed.activeRef;
           }
@@ -6364,11 +6560,14 @@ void main() {
       }
     }
 
-    function persistLibrary() {
+    function persistLibrary(triggerCloud = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
       } catch (_) {
         // 忽略配额或隐私模式异常
+      }
+      if (triggerCloud && typeof scheduleCloudSync === 'function') {
+        scheduleCloudSync();
       }
     }
 
@@ -6543,7 +6742,7 @@ void main() {
         }
         active.item.shape = String(state.shape);
         active.item.updatedAt = Date.now();
-        persistLibrary();
+        persistLibrary(true);
         clearDirty();
         renderSidebar();
         showStatusMessage(`✓ 已保存作品「${active.item.name}」 (${new Date().toLocaleTimeString()})`);
@@ -6606,7 +6805,7 @@ void main() {
       if (typeof modelStudio !== 'undefined' && modelStudio.cloneModelBinding) {
         modelStudio.cloneModelBinding(prevScopeKey, `work:${newWork.id}`);
       }
-      persistLibrary();
+      persistLibrary(true);
       clearDirty();
       renderSidebar();
       showStatusMessage(`✓ 已保存新作品「${name}」`);
@@ -6638,7 +6837,7 @@ void main() {
         updatedAt: Date.now()
       };
       library.works.unshift(newWork);
-      persistLibrary();
+      persistLibrary(true);
       openItem('work', newWork.id);
       showStatusMessage(`✓ 已创建作品「${newWork.name}」`);
     }
@@ -6654,9 +6853,10 @@ void main() {
       library.folders.push({
         id: uid('folder'),
         name: res.value,
-        collapsed: false
+        collapsed: false,
+        updatedAt: Date.now()
       });
-      persistLibrary();
+      persistLibrary(true);
       renderSidebar();
     }
 
@@ -6668,7 +6868,8 @@ void main() {
       });
       if (!res || !res.ok || !res.value) return;
       folder.name = res.value;
-      persistLibrary();
+      folder.updatedAt = Date.now();
+      persistLibrary(true);
       renderSidebar();
     }
 
@@ -6684,10 +6885,15 @@ void main() {
       });
       if (!res || !res.ok) return;
       for (const w of library.works) {
-        if (w.folderId === folder.id) w.folderId = null;
+        if (w.folderId === folder.id) {
+          w.folderId = null;
+          w.updatedAt = Date.now();
+        }
       }
+      if (!library.deletedIds || typeof library.deletedIds !== 'object') library.deletedIds = {};
+      library.deletedIds[folder.id] = Date.now();
       library.folders = library.folders.filter(f => f.id !== folder.id);
-      persistLibrary();
+      persistLibrary(true);
       renderSidebar();
     }
 
@@ -6700,7 +6906,7 @@ void main() {
       if (!res || !res.ok || !res.value) return;
       work.name = res.value;
       work.updatedAt = Date.now();
-      persistLibrary();
+      persistLibrary(true);
       updateActiveDocHeader();
       renderSidebar();
     }
@@ -6722,7 +6928,8 @@ void main() {
       });
       if (!res || !res.ok) return;
       work.folderId = res.selected || null;
-      persistLibrary();
+      work.updatedAt = Date.now();
+      persistLibrary(true);
       renderSidebar();
     }
 
@@ -6732,11 +6939,17 @@ void main() {
         name: work.name + ' 副本',
         folderId: work.folderId,
         shape: work.shape,
+        modelUrl: work.modelUrl || undefined,
+        modelLabel: work.modelLabel || undefined,
+        builtinModel: work.builtinModel || undefined,
+        slotPasses: work.slotPasses ? JSON.parse(JSON.stringify(work.slotPasses)) : undefined,
+        defaultSlot: work.defaultSlot || undefined,
+        defaultPassIndex: work.defaultPassIndex || undefined,
         code: work.code,
         updatedAt: Date.now()
       };
       library.works.unshift(copy);
-      persistLibrary();
+      persistLibrary(true);
       openItem('work', copy.id);
       showStatusMessage(`✓ 已复制作品「${copy.name}」`);
     }
@@ -6749,15 +6962,18 @@ void main() {
         danger: true
       });
       if (!res || !res.ok) return;
+      if (!library.deletedIds || typeof library.deletedIds !== 'object') library.deletedIds = {};
+      library.deletedIds[work.id] = Date.now();
       library.works = library.works.filter(w => w.id !== work.id);
       if (library.activeRef.kind === 'work' && library.activeRef.id === work.id) {
+        persistLibrary(true);
         if (library.works.length > 0) {
           openItem('work', library.works[0].id);
         } else {
           openItem('preset', 'lesson4');
         }
       } else {
-        persistLibrary();
+        persistLibrary(true);
         renderSidebar();
       }
       showStatusMessage(`已删除作品「${work.name}」`);
@@ -6797,7 +7013,7 @@ void main() {
           updatedAt: Date.now()
         };
         library.works.unshift(newWork);
-        persistLibrary();
+        persistLibrary(true);
         openItem('work', newWork.id);
         showStatusMessage(`✓ 已导入「${file.name}」并保存到我的作品`);
       };
@@ -6879,7 +7095,8 @@ void main() {
         const work = library.works.find(w => w.id === draggingWorkId);
         if (work && work.folderId !== targetFolderId) {
           work.folderId = targetFolderId;
-          persistLibrary();
+          work.updatedAt = Date.now();
+          persistLibrary(true);
           renderSidebar();
           const folder = library.folders.find(f => f.id === targetFolderId);
           showStatusMessage(`✓ 已将「${work.name}」移至${folder ? '文件夹「' + folder.name + '」' : '「未分组」'}`);
@@ -10964,11 +11181,394 @@ ${debugBlock}
       return { syncVisibility, snapCameraTo };
     })();
 
+    // =========================================================================
+    // 云同步客户端（方案 A：ID + 口令 + 智能时间戳合并 + 自动同步 + 历史快照）
+    // =========================================================================
+    const CLOUD_AUTH_KEY = 'hlsl_playground_cloud_auth_v1';
+    const CLOUD_API_BASE = /^https?:$/i.test(window.location.protocol) ? '/api' : null;
+    let cloudAuthState = null; // { id, token, revision, lastSyncAt }
+    let cloudSyncTimer = null;
+    let cloudSyncInFlight = false;
+    let cloudSyncQueued = false;
+
+    const cloudDot = document.getElementById('cloudDot');
+    const cloudStatusText = document.getElementById('cloudStatusText');
+    const cloudStatusBtn = document.getElementById('cloudStatusBtn');
+    const cloudQuickSyncBtn = document.getElementById('cloudQuickSyncBtn');
+    const cloudSettingsBtn = document.getElementById('cloudSettingsBtn');
+    const cloudModalOverlay = document.getElementById('cloudModalOverlay');
+    const cloudModalCloseBtn = document.getElementById('cloudModalCloseBtn');
+    const cloudErrorMsg = document.getElementById('cloudErrorMsg');
+    const cloudLoginView = document.getElementById('cloudLoginView');
+    const cloudAccountView = document.getElementById('cloudAccountView');
+    const cloudIdInput = document.getElementById('cloudIdInput');
+    const cloudPassInput = document.getElementById('cloudPassInput');
+    const cloudLoginCancelBtn = document.getElementById('cloudLoginCancelBtn');
+    const cloudLoginSubmitBtn = document.getElementById('cloudLoginSubmitBtn');
+    const cloudSummaryId = document.getElementById('cloudSummaryId');
+    const cloudSummaryMeta = document.getElementById('cloudSummaryMeta');
+    const cloudSummaryTime = document.getElementById('cloudSummaryTime');
+    const cloudMergeNowBtn = document.getElementById('cloudMergeNowBtn');
+    const cloudPullOverwriteBtn = document.getElementById('cloudPullOverwriteBtn');
+    const cloudSnapshotSelect = document.getElementById('cloudSnapshotSelect');
+    const cloudRestoreSnapBtn = document.getElementById('cloudRestoreSnapBtn');
+    const cloudLogoutBtn = document.getElementById('cloudLogoutBtn');
+    const cloudDoneBtn = document.getElementById('cloudDoneBtn');
+
+    function loadCloudAuth() {
+      try {
+        const raw = localStorage.getItem(CLOUD_AUTH_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.id && parsed.token) cloudAuthState = parsed;
+        }
+      } catch (_) {}
+    }
+
+    function saveCloudAuth() {
+      try {
+        if (cloudAuthState) {
+          localStorage.setItem(CLOUD_AUTH_KEY, JSON.stringify(cloudAuthState));
+        } else {
+          localStorage.removeItem(CLOUD_AUTH_KEY);
+        }
+      } catch (_) {}
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return '尚未同步';
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function setCloudError(msg) {
+      if (!cloudErrorMsg) return;
+      if (msg) {
+        cloudErrorMsg.textContent = msg;
+        cloudErrorMsg.style.display = 'block';
+      } else {
+        cloudErrorMsg.textContent = '';
+        cloudErrorMsg.style.display = 'none';
+      }
+    }
+
+    function updateCloudBarUI(phase = 'idle', extraText = '') {
+      if (!cloudDot || !cloudStatusText) return;
+      cloudDot.className = 'cloud-dot';
+      if (!CLOUD_API_BASE) {
+        cloudStatusText.textContent = '云同步 · 需线上打开';
+        if (cloudQuickSyncBtn) cloudQuickSyncBtn.style.display = 'none';
+        return;
+      }
+      if (!cloudAuthState) {
+        cloudStatusText.textContent = '云同步 · 登录';
+        if (cloudQuickSyncBtn) cloudQuickSyncBtn.style.display = 'none';
+        return;
+      }
+      if (cloudQuickSyncBtn) cloudQuickSyncBtn.style.display = '';
+      if (phase === 'syncing') {
+        cloudDot.classList.add('syncing');
+        cloudStatusText.textContent = `${cloudAuthState.id} · 同步中...`;
+      } else if (phase === 'error') {
+        cloudDot.classList.add('error');
+        cloudStatusText.textContent = `${cloudAuthState.id} · ${extraText || '同步失败'}`;
+      } else {
+        cloudDot.classList.add('online');
+        const tail = extraText || (cloudAuthState.lastSyncAt ? `已同步 ${formatShortTime(cloudAuthState.lastSyncAt)}` : '已连接');
+        cloudStatusText.textContent = `${cloudAuthState.id} · ${tail}`;
+      }
+      if (cloudSummaryId) cloudSummaryId.textContent = cloudAuthState.id;
+      if (cloudSummaryMeta) cloudSummaryMeta.textContent = `r${cloudAuthState.revision || 0} · ${library.works.length} 个作品`;
+      if (cloudSummaryTime) cloudSummaryTime.textContent = cloudAuthState.lastSyncAt ? new Date(cloudAuthState.lastSyncAt).toLocaleString() : '尚未同步';
+    }
+
+    function applyCloudDataToLibrary(data) {
+      if (!data) return;
+      const prevActiveWork = library.activeRef.kind === 'work'
+        ? library.works.find(w => w.id === library.activeRef.id)
+        : null;
+      const prevActiveTs = prevActiveWork ? (Number(prevActiveWork.updatedAt) || 0) : 0;
+
+      library.folders = Array.isArray(data.folders) ? data.folders : [];
+      library.works = Array.isArray(data.works) ? data.works : [];
+      library.deletedIds = (data.deletedIds && typeof data.deletedIds === 'object') ? data.deletedIds : {};
+
+      if (cloudAuthState) {
+        cloudAuthState.revision = Number(data.revision) || 0;
+        cloudAuthState.lastSyncAt = Date.now();
+        saveCloudAuth();
+      }
+      persistLibrary(false);
+      renderSidebar();
+
+      if (library.activeRef.kind === 'work') {
+        const nextActive = library.works.find(w => w.id === library.activeRef.id);
+        if (!nextActive) {
+          openItem('preset', 'lesson4');
+        } else if (!isDirty && (Number(nextActive.updatedAt) || 0) > prevActiveTs) {
+          openItem('work', nextActive.id);
+        }
+      }
+      updateCloudBarUI('online');
+    }
+
+    async function cloudApiFetch(endpoint, opts = {}) {
+      if (!CLOUD_API_BASE) {
+        throw new Error('本地 file:// 模式暂不支持云同步，请访问 https://shader.drunk-with-kirisame.xyz');
+      }
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      if (cloudAuthState && cloudAuthState.token && !opts.skipAuth) {
+        headers['Authorization'] = `Bearer ${cloudAuthState.token}`;
+      }
+      const res = await fetch(`${CLOUD_API_BASE}${endpoint}`, {
+        method: opts.method || 'GET',
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const json = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+      if (!res.ok || !json.ok) {
+        if (res.status === 401 && !opts.skipAuth) {
+          cloudAuthState = null;
+          saveCloudAuth();
+          updateCloudBarUI('idle');
+        }
+        throw new Error(json.error || `请求失败 (${res.status})`);
+      }
+      return json;
+    }
+
+    function scheduleCloudSync() {
+      if (!CLOUD_API_BASE || !cloudAuthState) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        cloudSync('merge', { silent: true });
+      }, 1200);
+    }
+
+    async function cloudSync(mode = 'merge', opts = {}) {
+      if (!CLOUD_API_BASE || !cloudAuthState) return false;
+      if (cloudSyncInFlight) {
+        cloudSyncQueued = true;
+        return false;
+      }
+      cloudSyncInFlight = true;
+      updateCloudBarUI('syncing');
+      try {
+        const resp = await cloudApiFetch('/sync', {
+          method: 'POST',
+          body: {
+            mode,
+            folders: library.folders,
+            works: library.works,
+            deletedIds: library.deletedIds || {},
+          },
+        });
+        applyCloudDataToLibrary(resp.data);
+        if (!opts.silent) {
+          showStatusMessage(`☁ 已同步至云端 [${cloudAuthState.id}] · r${resp.data.revision} (${resp.data.works.length} 个作品)`);
+        }
+        return true;
+      } catch (err) {
+        updateCloudBarUI('error', '同步失败');
+        if (!opts.silent) setCloudError(err.message);
+        showStatusMessage(`☁ 云同步失败：${err.message}`, true);
+        return false;
+      } finally {
+        cloudSyncInFlight = false;
+        if (cloudSyncQueued) {
+          cloudSyncQueued = false;
+          scheduleCloudSync();
+        }
+      }
+    }
+
+    async function cloudPullOverwrite() {
+      if (!cloudAuthState) return;
+      const ok = await showModal({
+        title: '以云端覆盖本地？',
+        desc: `将用账号 [${cloudAuthState.id}] 云端的最新作品库替换当前浏览器本地作品（替换前如需保留本地改动，建议先点「立即智能合并」）。`,
+        confirmText: '确认覆盖本地',
+        danger: true,
+      });
+      if (!ok || !ok.ok) return;
+      updateCloudBarUI('syncing');
+      try {
+        const resp = await cloudApiFetch('/sync', { method: 'GET' });
+        applyCloudDataToLibrary(resp.data);
+        showStatusMessage(`☁ 已从云端覆盖本地 [${cloudAuthState.id}] · r${resp.data.revision}`);
+        await cloudLoadSnapshots();
+      } catch (err) {
+        updateCloudBarUI('error', '拉取失败');
+        setCloudError(err.message);
+      }
+    }
+
+    async function cloudLoadSnapshots() {
+      if (!cloudSnapshotSelect || !cloudAuthState) return;
+      cloudSnapshotSelect.innerHTML = '<option value="">加载中...</option>';
+      try {
+        const resp = await cloudApiFetch('/snapshots', { method: 'GET' });
+        const list = Array.isArray(resp.snapshots) ? resp.snapshots : [];
+        cloudSnapshotSelect.innerHTML = '';
+        if (list.length === 0) {
+          cloudSnapshotSelect.innerHTML = '<option value="">暂无历史快照</option>';
+          return;
+        }
+        for (const s of list) {
+          const opt = document.createElement('option');
+          opt.value = s.name;
+          const tStr = s.time ? new Date(s.time).toLocaleString() : s.name;
+          opt.textContent = `r${s.revision} · ${s.worksCount} 作品 · ${tStr}`;
+          cloudSnapshotSelect.appendChild(opt);
+        }
+      } catch (err) {
+        cloudSnapshotSelect.innerHTML = '<option value="">读取快照失败</option>';
+      }
+    }
+
+    async function cloudRestoreSnapshot(name) {
+      if (!name || !cloudAuthState) return;
+      const ok = await showModal({
+        title: '恢复此历史快照？',
+        desc: '恢复前服务端会自动将当前版本再存为一份新快照，随时可反悔。',
+        confirmText: '确认恢复',
+      });
+      if (!ok || !ok.ok) return;
+      updateCloudBarUI('syncing');
+      try {
+        const resp = await cloudApiFetch('/snapshots/restore', {
+          method: 'POST',
+          body: { name },
+        });
+        applyCloudDataToLibrary(resp.data);
+        showStatusMessage(`☁ 已恢复历史快照 → r${resp.data.revision}`);
+        await cloudLoadSnapshots();
+      } catch (err) {
+        updateCloudBarUI('error', '恢复失败');
+        setCloudError(err.message);
+      }
+    }
+
+    function openCloudModal() {
+      if (!cloudModalOverlay) return;
+      setCloudError('');
+      if (!CLOUD_API_BASE) {
+        cloudLoginView.style.display = 'flex';
+        cloudAccountView.style.display = 'none';
+        setCloudError('当前为本地 file:// 模式，请打开 https://shader.drunk-with-kirisame.xyz 使用云同步。');
+      } else if (cloudAuthState) {
+        cloudLoginView.style.display = 'none';
+        cloudAccountView.style.display = 'flex';
+        updateCloudBarUI('online');
+        cloudLoadSnapshots();
+      } else {
+        cloudLoginView.style.display = 'flex';
+        cloudAccountView.style.display = 'none';
+        setTimeout(() => cloudIdInput && cloudIdInput.focus(), 40);
+      }
+      cloudModalOverlay.classList.add('open');
+    }
+
+    function closeCloudModal() {
+      if (cloudModalOverlay) cloudModalOverlay.classList.remove('open');
+    }
+
+    async function handleCloudLoginSubmit() {
+      const id = (cloudIdInput.value || '').trim().toLowerCase();
+      const passcode = cloudPassInput.value || '';
+      setCloudError('');
+      if (!/^[a-z0-9_-]{2,32}$/.test(id)) {
+        setCloudError('账号 ID 需为 2~32 位小写字母、数字、下划线或短横线。');
+        return;
+      }
+      if (passcode.length < 4) {
+        setCloudError('口令长度至少 4 个字符。');
+        return;
+      }
+      cloudLoginSubmitBtn.disabled = true;
+      cloudLoginSubmitBtn.textContent = '验证中...';
+      try {
+        const resp = await cloudApiFetch('/auth', {
+          method: 'POST',
+          skipAuth: true,
+          body: { id, passcode },
+        });
+        cloudAuthState = {
+          id: resp.id,
+          token: resp.token,
+          revision: (resp.data && resp.data.revision) || 0,
+          lastSyncAt: 0,
+        };
+        saveCloudAuth();
+        cloudPassInput.value = '';
+        await cloudSync('merge', { silent: false });
+        cloudLoginView.style.display = 'none';
+        cloudAccountView.style.display = 'flex';
+        await cloudLoadSnapshots();
+        showStatusMessage(resp.created
+          ? `☁ 已创建并登录新账号 [${resp.id}]，作品已同步`
+          : `☁ 已登录 [${resp.id}]，本地与云端作品已完成智能合并`);
+      } catch (err) {
+        setCloudError(err.message);
+      } finally {
+        cloudLoginSubmitBtn.disabled = false;
+        cloudLoginSubmitBtn.textContent = '登录 / 注册并同步';
+      }
+    }
+
+    if (cloudStatusBtn) cloudStatusBtn.addEventListener('click', openCloudModal);
+    if (cloudSettingsBtn) cloudSettingsBtn.addEventListener('click', openCloudModal);
+    if (cloudQuickSyncBtn) cloudQuickSyncBtn.addEventListener('click', () => cloudSync('merge', { silent: false }));
+    if (cloudModalCloseBtn) cloudModalCloseBtn.addEventListener('click', closeCloudModal);
+    if (cloudLoginCancelBtn) cloudLoginCancelBtn.addEventListener('click', closeCloudModal);
+    if (cloudDoneBtn) cloudDoneBtn.addEventListener('click', closeCloudModal);
+    if (cloudLoginSubmitBtn) cloudLoginSubmitBtn.addEventListener('click', handleCloudLoginSubmit);
+    if (cloudPassInput) {
+      cloudPassInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleCloudLoginSubmit();
+      });
+    }
+    if (cloudMergeNowBtn) {
+      cloudMergeNowBtn.addEventListener('click', async () => {
+        setCloudError('');
+        await cloudSync('merge', { silent: false });
+        await cloudLoadSnapshots();
+      });
+    }
+    if (cloudPullOverwriteBtn) cloudPullOverwriteBtn.addEventListener('click', cloudPullOverwrite);
+    if (cloudRestoreSnapBtn) {
+      cloudRestoreSnapBtn.addEventListener('click', () => {
+        if (cloudSnapshotSelect && cloudSnapshotSelect.value) {
+          cloudRestoreSnapshot(cloudSnapshotSelect.value);
+        }
+      });
+    }
+    if (cloudLogoutBtn) {
+      cloudLogoutBtn.addEventListener('click', () => {
+        cloudAuthState = null;
+        saveCloudAuth();
+        updateCloudBarUI('idle');
+        closeCloudModal();
+        showStatusMessage('已退出云同步账号（本地与云端作品均已保留）');
+      });
+    }
+    if (cloudModalOverlay) {
+      cloudModalOverlay.addEventListener('click', (e) => {
+        if (e.target === cloudModalOverlay) closeCloudModal();
+      });
+    }
+
     // 初始化：恢复本地作品库并打开上次文档（默认第 4 课），手机触屏优先加载 CodeMirror 6，桌面端加载 Monaco
     loadLibrary();
+    loadCloudAuth();
+    updateCloudBarUI(cloudAuthState ? 'online' : 'idle');
     const initialCollapsed = isVerticalLayout() ? true : library.sidebarCollapsed;
     setSidebarCollapsed(initialCollapsed, false);
     openItem(library.activeRef.kind, library.activeRef.id);
+    if (CLOUD_API_BASE && cloudAuthState) {
+      setTimeout(() => cloudSync('merge', { silent: true }), 600);
+    }
     if (isTouchDevice()) {
       initCodeMirror();
     } else {
