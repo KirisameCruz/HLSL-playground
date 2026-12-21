@@ -1,0 +1,16 @@
+# Separate repositories / unrelated folders in workspace
+hlsl-functions-guide/
+ysm-ai-engine/
+markdownOutput/
+
+# Heavy raw 3D source assets (do not redistribute)
+爱莲/
+
+# Build / backup / archive / cache artifacts
+hlsl-playground-home-pack.zip
+*.local.bak.html
+*.bak
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
