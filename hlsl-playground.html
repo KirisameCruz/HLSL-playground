@@ -5851,7 +5851,9 @@ void main() {
           : `return float4(${varName}, 1.0);`;
       }
       if (varType === 'float2') {
-        return `return float4((${varName}).x, (${varName}).y, 0.0, 1.0);`;
+        return normalRemap
+          ? `return float4((${varName}) * 0.5 + 0.5, 0.0, 1.0);`
+          : `return float4((${varName}).x, (${varName}).y, 0.0, 1.0);`;
       }
       return normalRemap
         ? `return float4(float3((${varName}) * 0.5 + 0.5), 1.0);`
@@ -5869,16 +5871,21 @@ void main() {
       const returnStmt = buildInspectReturnStmt(varName, varType, inspectState.normalRemap);
       const esc = varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+      // 等长空格屏蔽注释并保留换行，避免注释中的花括号/分号/赋值干扰索引定位
+      const maskedCode = code
+        .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+        .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
       const fnRe = /\b(?:float4|half4|vec4)\s+(?:FragShader|Pass2Frag|OutlineShader|OutlineFrag)\s*\([^)]*\)\s*\{/;
-      const fnMatch = fnRe.exec(code);
+      const fnMatch = fnRe.exec(maskedCode);
       if (!fnMatch) return code;
 
       const bodyStart = fnMatch.index + fnMatch[0].length;
       let depth = 1;
-      let bodyEnd = code.length;
-      for (let i = bodyStart; i < code.length; i++) {
-        if (code[i] === '{') depth++;
-        else if (code[i] === '}') {
+      let bodyEnd = maskedCode.length;
+      for (let i = bodyStart; i < maskedCode.length; i++) {
+        if (maskedCode[i] === '{') depth++;
+        else if (maskedCode[i] === '}') {
           depth--;
           if (depth === 0) {
             bodyEnd = i;
@@ -5887,23 +5894,105 @@ void main() {
         }
       }
 
-      const body = code.slice(bodyStart, bodyEnd);
+      const maskedBody = maskedCode.slice(bodyStart, bodyEnd);
+      // 预计算 body 内每个位置的相对大括号层级（函数顶层为 0）
+      const depths = new Int32Array(maskedBody.length + 1);
+      let dCur = 0;
+      for (let i = 0; i < maskedBody.length; i++) {
+        depths[i] = dCur;
+        const ch = maskedBody[i];
+        if (ch === '{') dCur++;
+        else if (ch === '}' && dCur > 0) dCur--;
+      }
+      depths[maskedBody.length] = dCur;
+
       const assignRe = new RegExp(
-        `(?:^|[;\\n\\r{}])\\s*(?:(?:const\\s+)?(?:float4|half4|vec4|float3|half3|vec3|float2|half2|vec2|float|half|int|bool)\\s+)?${esc}(?:\\.[xyzwrgba]+)?\\s*(?:\\+=|-=|\\*=|\\/=|=)(?!=)`,
+        `(?:^|[;\\n\\r{}])\\s*((?:const\\s+)?(?:float4|half4|vec4|float3|half3|vec3|float2|half2|vec2|float|half|int|bool)\\s+)?${esc}(?:\\.[xyzwrgba]+)?\\s*(?:\\+=|-=|\\*=|\\/=|=)(?!=)`,
         'g'
       );
 
-      let lastStmtEnd = -1;
+      let lastSemiIdx = -1;
+      let lastDepth = 0;
+      let declDepth = 0;
+      let hasDecl = false;
       let m;
-      while ((m = assignRe.exec(body)) !== null) {
-        const semiIdx = body.indexOf(';', m.index + m[0].length);
+      while ((m = assignRe.exec(maskedBody)) !== null) {
+        const semiIdx = maskedBody.indexOf(';', m.index + m[0].length);
         if (semiIdx !== -1) {
-          lastStmtEnd = bodyStart + semiIdx + 1;
+          const isDecl = !!m[1];
+          const stmtStartDepth = isDecl ? depths[m.index + m[0].indexOf(m[1])] : depths[semiIdx];
+          if (isDecl) {
+            declDepth = stmtStartDepth;
+            hasDecl = true;
+          }
+          lastSemiIdx = semiIdx;
+          lastDepth = depths[semiIdx];
         }
       }
 
-      if (lastStmtEnd !== -1) {
-        return code.slice(0, lastStmtEnd) + ' ' + returnStmt + ' ' + code.slice(lastStmtEnd);
+      if (lastSemiIdx !== -1) {
+        const targetDepth = hasDecl ? declDepth : 0;
+        let insertPosInBody = lastSemiIdx + 1;
+        let curDepth = lastDepth;
+
+        // 若最后一次赋值位于更深层的 for/if/while 块中，跳出至变量声明所在层级，避免循环提前 return
+        if (curDepth > targetDepth) {
+          for (let i = insertPosInBody; i < maskedBody.length; i++) {
+            const ch = maskedBody[i];
+            if (ch === '{') {
+              curDepth++;
+            } else if (ch === '}') {
+              curDepth--;
+              if (curDepth === targetDepth) {
+                insertPosInBody = i + 1;
+                break;
+              }
+            }
+          }
+        }
+
+        // 避免把 return 插在 if (...) { ... } 与 else 之间导致语法错误
+        while (insertPosInBody < maskedBody.length) {
+          const rest = maskedBody.slice(insertPosInBody);
+          const elseMatch = /^\s*else\b/.exec(rest);
+          if (!elseMatch) break;
+          let pos = insertPosInBody + elseMatch[0].length;
+          while (pos < maskedBody.length && /\s/.test(maskedBody[pos])) pos++;
+          if (maskedBody.slice(pos).startsWith('if') && /\s*\(/.test(maskedBody.slice(pos + 2))) {
+            const parenIdx = maskedBody.indexOf('(', pos + 2);
+            let pDepth = 0;
+            for (let i = parenIdx; i < maskedBody.length; i++) {
+              if (maskedBody[i] === '(') pDepth++;
+              else if (maskedBody[i] === ')') {
+                pDepth--;
+                if (pDepth === 0) {
+                  pos = i + 1;
+                  break;
+                }
+              }
+            }
+            while (pos < maskedBody.length && /\s/.test(maskedBody[pos])) pos++;
+          }
+          if (maskedBody[pos] === '{') {
+            let bDepth = 0;
+            for (let i = pos; i < maskedBody.length; i++) {
+              if (maskedBody[i] === '{') bDepth++;
+              else if (maskedBody[i] === '}') {
+                bDepth--;
+                if (bDepth === 0) {
+                  insertPosInBody = i + 1;
+                  break;
+                }
+              }
+            }
+          } else {
+            const semi = maskedBody.indexOf(';', pos);
+            insertPosInBody = semi !== -1 ? semi + 1 : maskedBody.length;
+          }
+        }
+
+        const insertAbs = bodyStart + insertPosInBody;
+        return code.slice(0, insertAbs) + ' ' + returnStmt + ' ' + code.slice(insertAbs);
       }
 
       if (varName === 'uv' || varName === 'N' || varName === 'L' || varName === 'V' || varName === 'time' || varName === 'res' || varName.startsWith('_')) {
