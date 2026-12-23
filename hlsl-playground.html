@@ -47,6 +47,8 @@
       -webkit-tap-highlight-color: transparent;
     }
     header {
+      position: relative;
+      z-index: 70;
       min-height: 46px;
       padding: 6px 12px;
       background: var(--panel);
@@ -230,7 +232,7 @@
       border: 1px solid #30374a;
       border-radius: 8px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-      z-index: 60;
+      z-index: 75;
       flex-direction: column;
       gap: 2px;
     }
@@ -351,7 +353,10 @@
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
-      width: 224px;
+      width: 244px;
+      max-height: calc(100vh - 70px);
+      max-height: calc(100dvh - 70px);
+      overflow-y: auto;
       background: rgba(18, 22, 31, 0.96);
       backdrop-filter: blur(12px);
       border: 1px solid #30384b;
@@ -360,7 +365,7 @@
       display: none;
       flex-direction: column;
       gap: 9px;
-      z-index: 60;
+      z-index: 75;
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
       font-size: 12px;
       color: var(--text);
@@ -588,11 +593,178 @@
       grid-template-columns: 1fr 1fr;
       gap: 7px;
     }
+    .sidebar-scroll-shell {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      overflow: hidden;
+    }
     .sidebar-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 6px 14px;
+      padding: 8px 22px 14px 6px;
       min-height: 0;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .sidebar-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    /* 流明档案库 · 棘轮游标刻度滚动轨（双主题适配） */
+    .sidebar-ratchet-rail {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      right: 2px;
+      width: 15px;
+      z-index: 4;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      --knurl-offset: 0px;
+    }
+    .sidebar-ratchet-rail::before {
+      content: '';
+      position: absolute;
+      right: 5px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: linear-gradient(
+        180deg,
+        transparent,
+        rgba(56, 189, 248, 0.28) 8%,
+        rgba(56, 189, 248, 0.22) 92%,
+        transparent
+      );
+      pointer-events: none;
+    }
+    .sidebar-ratchet-ticks {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 6px;
+      pointer-events: none;
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(56, 189, 248, 0.56) 0 1px,
+          transparent 1px 30px
+        ),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(148, 163, 184, 0.30) 0 1px,
+          transparent 1px 6px
+        );
+      background-size: 6px 100%, 4px 100%;
+      background-position: right top, right top;
+      background-repeat: no-repeat;
+      transition: opacity 0.18s ease;
+    }
+    .sidebar-ratchet-thumb {
+      position: absolute;
+      right: 1px;
+      top: 0;
+      width: 9px;
+      height: 36px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #162638 0%, #38bdf8 50%, #162638 100%);
+      border: 1px solid rgba(56, 189, 248, 0.68);
+      box-shadow:
+        0 0 0 1px rgba(10, 14, 22, 0.65),
+        0 2px 6px rgba(0, 0, 0, 0.45);
+      overflow: visible;
+      transition: opacity 0.18s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      will-change: transform;
+    }
+    .sidebar-ratchet-thumb::before {
+      content: '';
+      position: absolute;
+      left: -5px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-top: 3.5px solid transparent;
+      border-bottom: 3.5px solid transparent;
+      border-right: 4px solid #38bdf8;
+      pointer-events: none;
+    }
+    .sidebar-ratchet-knurl {
+      position: absolute;
+      inset: 2px 1px;
+      border-radius: 2px;
+      overflow: hidden;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(8, 16, 26, 0.52) 0 1px,
+        rgba(224, 242, 254, 0.24) 1px 2px,
+        transparent 2px 4px
+      );
+      background-position: 0 var(--knurl-offset);
+    }
+    .sidebar-ratchet-rail:hover .sidebar-ratchet-thumb,
+    .sidebar-ratchet-rail.is-dragging .sidebar-ratchet-thumb {
+      filter: brightness(1.16);
+      box-shadow:
+        0 0 0 1px rgba(10, 14, 22, 0.65),
+        0 0 10px rgba(56, 189, 248, 0.42);
+    }
+    .sidebar-ratchet-rail.is-idle .sidebar-ratchet-ticks {
+      opacity: 0.45;
+    }
+    .sidebar-ratchet-rail.is-idle .sidebar-ratchet-thumb {
+      opacity: 0;
+      pointer-events: none;
+    }
+    /* 流明档案室主题 · 维多利亚黄铜棘轮刻度轨 */
+    html[data-theme="lumina"] .sidebar-ratchet-rail::before {
+      background: linear-gradient(
+        180deg,
+        transparent,
+        rgba(166, 125, 72, 0.40) 8%,
+        rgba(166, 125, 72, 0.34) 92%,
+        transparent
+      );
+    }
+    html[data-theme="lumina"] .sidebar-ratchet-ticks {
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(159, 106, 56, 0.68) 0 1px,
+          transparent 1px 30px
+        ),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(166, 125, 72, 0.28) 0 1px,
+          transparent 1px 6px
+        );
+    }
+    html[data-theme="lumina"] .sidebar-ratchet-thumb {
+      background: linear-gradient(90deg, #9f6a38 0%, #dda56d 48%, #9f6a38 100%);
+      border: 1px solid #8a592b;
+      box-shadow:
+        0 0 0 1px rgba(250, 248, 243, 0.88),
+        0 2px 5px rgba(37, 40, 32, 0.22);
+    }
+    html[data-theme="lumina"] .sidebar-ratchet-thumb::before {
+      border-right-color: #c88a52;
+    }
+    html[data-theme="lumina"] .sidebar-ratchet-knurl {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(78, 49, 21, 0.48) 0 1px,
+        rgba(255, 249, 236, 0.36) 1px 2px,
+        transparent 2px 4px
+      );
+    }
+    html[data-theme="lumina"] .sidebar-ratchet-rail:hover .sidebar-ratchet-thumb,
+    html[data-theme="lumina"] .sidebar-ratchet-rail.is-dragging .sidebar-ratchet-thumb {
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 0 1px rgba(250, 248, 243, 0.92),
+        0 0 9px rgba(200, 138, 82, 0.48);
     }
     .sidebar-section {
       margin-bottom: 12px;
@@ -2603,6 +2775,689 @@
         cursor: row-resize;
       }
     }
+
+    /* ================= 界面主题切换控件与「流明档案室」主题 ================= */
+    .theme-option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .theme-option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+    .theme-option-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--accent);
+    }
+    .theme-option-btn.active {
+      background: rgba(56, 189, 248, 0.13);
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .theme-swatch-strip {
+      width: 34px;
+      height: 22px;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .theme-swatch-strip > i {
+      flex: 1;
+      display: block;
+      height: 100%;
+    }
+    .theme-option-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+    .theme-option-name {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .theme-option-sub {
+      font-size: 9px;
+      font-family: ui-monospace, 'Cascadia Mono', SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+    .theme-option-check {
+      width: 14px;
+      height: 14px;
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      flex-shrink: 0;
+    }
+    .theme-option-btn.active .theme-option-check {
+      opacity: 1;
+    }
+
+    /* -------- LUMINA LAB · 流明档案室（暖象牙 × 黄铜 × 橄榄墨黑 × 克莱因钴蓝） -------- */
+    html[data-theme="lumina"] {
+      --bg: #e7e5df;
+      --panel: #f5f2eb;
+      --border: rgba(25, 28, 22, 0.14);
+      --text: #191c16;
+      --muted: #5e5a50;
+      --accent: #c88a52;
+      --accent-hover: #9f6a38;
+      --err: #b83b3b;
+      --ok: #2e7a52;
+      color-scheme: light;
+    }
+    html[data-theme="lumina"] body {
+      background: #e7e5df;
+      color: #191c16;
+    }
+    html[data-theme="lumina"] header {
+      position: relative;
+      background: rgba(247, 245, 240, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(25, 28, 22, 0.14);
+      box-shadow: 0 2px 10px rgba(37, 40, 32, 0.05);
+    }
+    html[data-theme="lumina"] header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #c88a52 0%, #9f6a38 38%, #1e5f9e 76%, #c88a52 100%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    html[data-theme="lumina"] .brand-title {
+      color: #191c16;
+      letter-spacing: 0.04em;
+    }
+    html[data-theme="lumina"] .active-doc-pill {
+      background: #ebe4d8;
+      border-color: rgba(159, 106, 56, 0.34);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .dirty-dot {
+      background: #c88a52;
+    }
+    html[data-theme="lumina"] .badge {
+      background: rgba(200, 138, 82, 0.16);
+      border: 1px solid rgba(159, 106, 56, 0.28);
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] select,
+    html[data-theme="lumina"] button {
+      background: #faf8f3;
+      color: #191c16;
+      border-color: rgba(25, 28, 22, 0.16);
+    }
+    html[data-theme="lumina"] select:hover,
+    html[data-theme="lumina"] button:hover {
+      background: #f0ebe0;
+      border-color: rgba(159, 106, 56, 0.48);
+    }
+    html[data-theme="lumina"] button.primary,
+    html[data-theme="lumina"] .tool-btn.primary {
+      background: #c88a52;
+      color: #faf8f3;
+      border-color: #9f6a38;
+    }
+    html[data-theme="lumina"] button.primary:hover,
+    html[data-theme="lumina"] .tool-btn.primary:hover {
+      background: #9f6a38;
+      border-color: #845529;
+      color: #fffdf9;
+    }
+    html[data-theme="lumina"] button.active {
+      border-color: #c88a52;
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] .tool-btn,
+    html[data-theme="lumina"] .file-menu-btn,
+    html[data-theme="lumina"] .editor-mode-btn,
+    html[data-theme="lumina"] .icon-btn {
+      background: #faf8f3;
+      color: #2c2f27;
+      border-color: rgba(25, 28, 22, 0.15);
+    }
+    html[data-theme="lumina"] .tool-btn:hover,
+    html[data-theme="lumina"] .file-menu-btn:hover,
+    html[data-theme="lumina"] .editor-mode-btn:hover,
+    html[data-theme="lumina"] .icon-btn:hover {
+      background: #efe9dc;
+      border-color: rgba(159, 106, 56, 0.5);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .tool-btn.active,
+    html[data-theme="lumina"] .file-menu-btn.active,
+    html[data-theme="lumina"] .icon-btn.active {
+      background: rgba(200, 138, 82, 0.18);
+      border-color: rgba(159, 106, 56, 0.62);
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] .tool-divider {
+      background: rgba(25, 28, 22, 0.14);
+    }
+    html[data-theme="lumina"] .blender-switcher {
+      background: #ebe6dc;
+      border-color: rgba(25, 28, 22, 0.14);
+    }
+    html[data-theme="lumina"] .blender-shape-btn {
+      background: transparent;
+      color: #56544a;
+      border-color: transparent;
+    }
+    html[data-theme="lumina"] .blender-shape-btn:hover {
+      background: rgba(25, 28, 22, 0.06);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .blender-shape-btn.active {
+      background: #c88a52;
+      color: #faf8f3;
+      border-color: #9f6a38;
+      box-shadow: 0 1px 4px rgba(159, 106, 56, 0.28);
+    }
+
+    /* 弹出菜单与对话框 */
+    html[data-theme="lumina"] .bg-popover,
+    html[data-theme="lumina"] .file-menu-dropdown,
+    html[data-theme="lumina"] .model-dropdown,
+    html[data-theme="lumina"] .pass-menu-dropdown {
+      background: #faf8f3;
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #191c16;
+      box-shadow: 0 12px 30px rgba(37, 40, 32, 0.16), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+    }
+    html[data-theme="lumina"] .bg-pop-title,
+    html[data-theme="lumina"] .pass-menu-head {
+      color: #5e5a50;
+      border-bottom-color: rgba(25, 28, 22, 0.1);
+    }
+    html[data-theme="lumina"] .bg-pop-sep,
+    html[data-theme="lumina"] .file-menu-sep,
+    html[data-theme="lumina"] .model-menu-sep {
+      background: rgba(25, 28, 22, 0.1);
+    }
+    html[data-theme="lumina"] .bg-swatch {
+      border-color: rgba(25, 28, 22, 0.22);
+    }
+    html[data-theme="lumina"] .bg-swatch:hover {
+      border-color: #9f6a38;
+    }
+    html[data-theme="lumina"] .theme-option-btn {
+      background: #f3efe7;
+      border-color: rgba(25, 28, 22, 0.12);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .theme-option-btn:hover {
+      background: #ebe4d8;
+      border-color: rgba(159, 106, 56, 0.45);
+    }
+    html[data-theme="lumina"] .theme-option-btn.active {
+      background: rgba(200, 138, 82, 0.16);
+      border-color: #c88a52;
+      box-shadow: inset 0 0 0 1px rgba(159, 106, 56, 0.28);
+    }
+    html[data-theme="lumina"] .theme-swatch-strip {
+      border-color: rgba(25, 28, 22, 0.2);
+    }
+    html[data-theme="lumina"] .file-menu-item,
+    html[data-theme="lumina"] .model-menu-item,
+    html[data-theme="lumina"] .pass-menu-item,
+    html[data-theme="lumina"] .pass-add-tpl-btn {
+      background: transparent;
+      color: #191c16;
+      border-color: transparent;
+    }
+    html[data-theme="lumina"] .file-menu-item:hover,
+    html[data-theme="lumina"] .model-menu-item:hover,
+    html[data-theme="lumina"] .pass-menu-item:hover,
+    html[data-theme="lumina"] .pass-add-tpl-btn:hover {
+      background: #ebe4d8;
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .pass-menu-item.active {
+      background: rgba(200, 138, 82, 0.16);
+      border-color: rgba(159, 106, 56, 0.4);
+    }
+    html[data-theme="lumina"] .file-menu-kbd {
+      color: #847f73;
+    }
+    html[data-theme="lumina"] .modal-backdrop {
+      background: rgba(25, 28, 22, 0.36);
+      backdrop-filter: blur(4px);
+    }
+    html[data-theme="lumina"] .modal-card {
+      background: #faf8f3;
+      border-color: rgba(159, 106, 56, 0.36);
+      color: #191c16;
+      box-shadow: 0 20px 50px rgba(25, 28, 22, 0.22);
+    }
+    html[data-theme="lumina"] .modal-title {
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .modal-desc {
+      color: #56544a;
+    }
+    html[data-theme="lumina"] .modal-input {
+      background: #f3efe7;
+      color: #191c16;
+      border-color: rgba(25, 28, 22, 0.18);
+    }
+    html[data-theme="lumina"] .modal-input:focus {
+      border-color: #c88a52;
+      background: #fffdf9;
+    }
+
+    /* 侧边栏档案柜风格 */
+    html[data-theme="lumina"] .sidebar {
+      background: #f3efe7;
+      border-right-color: rgba(25, 28, 22, 0.14);
+    }
+    html[data-theme="lumina"] .sidebar-top {
+      border-bottom-color: rgba(25, 28, 22, 0.1);
+    }
+    html[data-theme="lumina"] .sidebar-search {
+      background: #faf8f3;
+      color: #191c16;
+      border-color: rgba(25, 28, 22, 0.15);
+    }
+    html[data-theme="lumina"] .sidebar-search:focus {
+      border-color: #c88a52;
+    }
+    html[data-theme="lumina"] .cloud-sync-bar {
+      background: #ebe6dc;
+      border-color: rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .cloud-status-btn,
+    html[data-theme="lumina"] .cloud-mini-btn {
+      background: #faf8f3;
+      color: #252820;
+      border-color: rgba(25, 28, 22, 0.14);
+    }
+    html[data-theme="lumina"] .cloud-status-btn:hover,
+    html[data-theme="lumina"] .cloud-mini-btn:hover {
+      background: #f0ebe0;
+      border-color: rgba(159, 106, 56, 0.45);
+    }
+    html[data-theme="lumina"] .cloud-summary-box {
+      background: #f3efe7;
+      border-color: rgba(25, 28, 22, 0.14);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .cloud-summary-key {
+      color: #6b6559;
+    }
+    html[data-theme="lumina"] .cloud-summary-val {
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .section-title,
+    html[data-theme="lumina"] .tree-chapter-title {
+      color: #7c6f5c;
+    }
+    html[data-theme="lumina"] .folder-header {
+      color: #2c2f27;
+    }
+    html[data-theme="lumina"] .folder-header:hover {
+      background: rgba(25, 28, 22, 0.05);
+    }
+    html[data-theme="lumina"] .folder-count {
+      background: rgba(25, 28, 22, 0.07);
+      color: #5e5a50;
+    }
+    html[data-theme="lumina"] .tree-item {
+      color: #252820;
+    }
+    html[data-theme="lumina"] .tree-item:hover {
+      background: rgba(25, 28, 22, 0.05);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .tree-item.active {
+      background: rgba(200, 138, 82, 0.18);
+      border-left: 2px solid #c88a52;
+      color: #191c16;
+      font-weight: 600;
+    }
+    html[data-theme="lumina"] .tree-shape-tag {
+      background: rgba(30, 95, 158, 0.10);
+      color: #1e5f9e;
+      border-color: rgba(30, 95, 158, 0.22);
+    }
+    html[data-theme="lumina"] .root-dropzone {
+      border-color: rgba(159, 106, 56, 0.25);
+      color: #847f73;
+    }
+    html[data-theme="lumina"] .empty-hint {
+      color: #847f73;
+    }
+    html[data-theme="lumina"] .lumina-nav-wrap {
+      border-top-color: rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .lumina-nav-card {
+      box-shadow:
+        inset 0 1px 0 rgba(235, 228, 216, 0.12),
+        0 4px 12px rgba(25, 28, 22, 0.22);
+    }
+    html[data-theme="lumina"] .sidebar-footer {
+      background: #ebe6dc;
+      border-top-color: rgba(25, 28, 22, 0.12);
+      color: #6b6559;
+    }
+    html[data-theme="lumina"] .sidebar-backdrop {
+      background: rgba(25, 28, 22, 0.28);
+    }
+    html[data-theme="lumina"] .drop-overlay {
+      background: rgba(247, 245, 240, 0.9);
+      border-color: #c88a52;
+      color: #8c5a2b;
+    }
+
+    /* 预览区、3D 悬浮控件与哈基米方向指示器 */
+    html[data-theme="lumina"] .preview-pane {
+      background: #e7e5df;
+    }
+    html[data-theme="lumina"] .float-pill-btn,
+    html[data-theme="lumina"] .sdf-props-trigger,
+    html[data-theme="lumina"] .hud-pill,
+    html[data-theme="lumina"] .hud-btn {
+      background: rgba(250, 248, 243, 0.88);
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #191c16;
+      box-shadow: 0 2px 8px rgba(25, 28, 22, 0.08);
+    }
+    html[data-theme="lumina"] .float-pill-btn:hover,
+    html[data-theme="lumina"] .sdf-props-trigger:hover,
+    html[data-theme="lumina"] .hud-btn:hover {
+      border-color: #c88a52;
+      color: #8c5a2b;
+      background: #fffdf9;
+    }
+    html[data-theme="lumina"] .float-pill-btn.active,
+    html[data-theme="lumina"] .sdf-props-trigger.active,
+    html[data-theme="lumina"] .hud-btn.active {
+      background: rgba(200, 138, 82, 0.20);
+      border-color: #c88a52;
+      color: #7d4e23;
+    }
+    html[data-theme="lumina"] .blender-view-switcher {
+      background: rgba(250, 248, 243, 0.88);
+      border-color: rgba(25, 28, 22, 0.16);
+      box-shadow: 0 2px 8px rgba(25, 28, 22, 0.08);
+    }
+    html[data-theme="lumina"] .blender-view-btn {
+      background: transparent;
+      color: #56544a;
+    }
+    html[data-theme="lumina"] .blender-view-btn:hover {
+      background: rgba(25, 28, 22, 0.06);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .blender-view-btn.active {
+      background: #c88a52;
+      color: #faf8f3;
+    }
+    html[data-theme="lumina"] .orient-gizmo:hover,
+    html[data-theme="lumina"] .orient-gizmo.dragging {
+      background: rgba(250, 248, 243, 0.68);
+      border-color: rgba(200, 138, 82, 0.55);
+      box-shadow: 0 6px 20px rgba(25, 28, 22, 0.14);
+    }
+    html[data-theme="lumina"] .orient-gizmo-tag {
+      background: rgba(250, 248, 243, 0.86);
+      border-color: rgba(25, 28, 22, 0.14);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .orient-gizmo-bar {
+      background: rgba(250, 248, 243, 0.94);
+      border-color: rgba(25, 28, 22, 0.16);
+      box-shadow: 0 6px 18px rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .orient-gizmo-btn {
+      background: rgba(25, 28, 22, 0.04);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .orient-gizmo-btn:hover {
+      background: rgba(200, 138, 82, 0.22);
+      border-color: #c88a52;
+      color: #191c16;
+    }
+
+    /* 3D 材质面板与属性悬浮窗 */
+    html[data-theme="lumina"] .model-panel,
+    html[data-theme="lumina"] .props-float-win {
+      background: rgba(250, 248, 243, 0.94);
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #191c16;
+      box-shadow: 0 14px 36px rgba(25, 28, 22, 0.18);
+    }
+    html[data-theme="lumina"] .mp-rail {
+      background: #ebe6dc;
+      border-right-color: rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .mp-rail-btn {
+      background: transparent;
+      color: #5e5a50;
+      border-color: transparent;
+    }
+    html[data-theme="lumina"] .mp-rail-btn:hover {
+      background: rgba(25, 28, 22, 0.06);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .mp-rail-btn.active {
+      background: #faf8f3;
+      color: #9f6a38;
+      border-color: rgba(159, 106, 56, 0.42);
+      box-shadow: 0 1px 4px rgba(25, 28, 22, 0.08);
+    }
+    html[data-theme="lumina"] .mp-rail-badge {
+      background: rgba(30, 95, 158, 0.14);
+      color: #1e5f9e;
+    }
+    html[data-theme="lumina"] .mp-title {
+      color: #252820;
+    }
+    html[data-theme="lumina"] .mp-scroll-box {
+      background: #f1ece2;
+      border-color: rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .mp-slot-chip,
+    html[data-theme="lumina"] .mp-tex-btn,
+    html[data-theme="lumina"] .prop-card {
+      background: #faf8f3;
+      border-color: rgba(25, 28, 22, 0.14);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .mp-slot-chip:hover,
+    html[data-theme="lumina"] .mp-tex-btn:hover {
+      background: #efe9dc;
+      border-color: rgba(159, 106, 56, 0.48);
+    }
+    html[data-theme="lumina"] .mp-slot-chip.active {
+      background: rgba(200, 138, 82, 0.18);
+      border-color: #c88a52;
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .mp-slot-badge {
+      background: rgba(30, 95, 158, 0.10);
+      color: #1e5f9e;
+    }
+    html[data-theme="lumina"] .mp-tex-sub {
+      color: #6b6559;
+    }
+    html[data-theme="lumina"] .mp-eye-btn,
+    html[data-theme="lumina"] .mp-plus-btn,
+    html[data-theme="lumina"] .mp-tex-del {
+      background: #faf8f3;
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #56544a;
+    }
+    html[data-theme="lumina"] .mp-eye-btn.active,
+    html[data-theme="lumina"] .mp-plus-btn:hover {
+      background: rgba(200, 138, 82, 0.18);
+      border-color: #c88a52;
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] .props-float-header {
+      background: #ebe6dc;
+      border-bottom-color: rgba(25, 28, 22, 0.12);
+    }
+    html[data-theme="lumina"] .props-float-title {
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .props-float-toolbar {
+      background: #f3efe7;
+      border-bottom-color: rgba(25, 28, 22, 0.1);
+    }
+    html[data-theme="lumina"] .prop-label {
+      color: #252820;
+    }
+    html[data-theme="lumina"] .prop-meta,
+    html[data-theme="lumina"] .prop-val {
+      color: #6b6559;
+    }
+    html[data-theme="lumina"] .prop-badge {
+      background: rgba(30, 95, 158, 0.12);
+      color: #1e5f9e;
+    }
+    html[data-theme="lumina"] .prop-num-input {
+      background: #f3efe7;
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .prop-toggle-btn {
+      background: #ebe6dc;
+      color: #56544a;
+      border-color: rgba(25, 28, 22, 0.16);
+    }
+    html[data-theme="lumina"] .prop-toggle-btn.active {
+      background: #c88a52;
+      color: #faf8f3;
+      border-color: #9f6a38;
+    }
+    html[data-theme="lumina"] .prop-add-form,
+    html[data-theme="lumina"] .prop-empty-card {
+      background: #f3efe7;
+      border-color: rgba(25, 28, 22, 0.14);
+      color: #5e5a50;
+    }
+    html[data-theme="lumina"] .mp-resize-handle,
+    html[data-theme="lumina"] .props-float-resize-handle {
+      border-top-color: rgba(25, 28, 22, 0.1);
+    }
+
+    /* 分割线、编辑区与状态栏 */
+    html[data-theme="lumina"] .resizer {
+      background: #dcd7cc;
+      border-left: 1px solid rgba(25, 28, 22, 0.08);
+      border-right: 1px solid rgba(25, 28, 22, 0.08);
+    }
+    html[data-theme="lumina"] .resizer:hover,
+    html[data-theme="lumina"] .resizer.dragging {
+      background: #c88a52;
+    }
+    html[data-theme="lumina"] .editor-pane {
+      background: #faf8f3;
+    }
+    html[data-theme="lumina"] .editor-header {
+      background: #f3efe7;
+      border-bottom-color: rgba(25, 28, 22, 0.14);
+      color: #5e5a50;
+    }
+    html[data-theme="lumina"] .editor-slot-select,
+    html[data-theme="lumina"] .pass-menu-btn {
+      background: #faf8f3;
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #191c16;
+    }
+    html[data-theme="lumina"] .pass-menu-btn:hover {
+      border-color: #c88a52;
+    }
+    html[data-theme="lumina"] .pass-menu-count {
+      background: rgba(200, 138, 82, 0.18);
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] #codeEditor {
+      background: #faf8f3;
+      color: #191c16;
+      caret-color: #c88a52;
+    }
+    html[data-theme="lumina"] .float-tuner {
+      background: #f3efe7;
+      border-top-color: rgba(25, 28, 22, 0.14);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .float-tuner-label {
+      color: #5e5a50;
+    }
+    html[data-theme="lumina"] .float-tuner-val {
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] .float-tuner-hint {
+      color: #847f73;
+    }
+    html[data-theme="lumina"] .inspect-bar {
+      background: #ebe4d8;
+      border-top-color: rgba(159, 106, 56, 0.28);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .inspect-bar-var {
+      color: #1e5f9e;
+    }
+    html[data-theme="lumina"] .inspect-bar-type {
+      color: #6b6559;
+    }
+    html[data-theme="lumina"] .inspect-bar-btn {
+      background: #faf8f3;
+      border-color: rgba(25, 28, 22, 0.16);
+      color: #252820;
+    }
+    html[data-theme="lumina"] .inspect-bar-btn:hover {
+      border-color: #c88a52;
+      color: #8c5a2b;
+    }
+    html[data-theme="lumina"] .status-bar {
+      background: #ebe4d8;
+      border-top-color: rgba(25, 28, 22, 0.14);
+      color: #5e5a50;
+    }
+    html[data-theme="lumina"] .status-ok {
+      color: #2e7a52;
+    }
+    html[data-theme="lumina"] .status-err {
+      color: #b83b3b;
+    }
+
+    /* 流明主题滚动条 */
+    html[data-theme="lumina"] ::-webkit-scrollbar-track {
+      background: rgba(25, 28, 22, 0.04);
+    }
+    html[data-theme="lumina"] ::-webkit-scrollbar-thumb {
+      background: rgba(159, 106, 56, 0.36);
+      border-radius: 99px;
+    }
+    html[data-theme="lumina"] ::-webkit-scrollbar-thumb:hover {
+      background: rgba(159, 106, 56, 0.62);
+    }
   </style>
 </head>
 <body>
@@ -2619,9 +3474,9 @@
       <span class="badge" id="editorBadge">Monaco 加载中…</span>
     </div>
     <div class="controls">
-      <!-- 背景样式与地面棋盘格选择器 -->
+      <!-- 外观主题与渲染视窗背景设置 -->
       <div class="bg-menu-wrap">
-        <button type="button" id="bgMenuBtn" class="tool-btn" title="背景样式（颜色 / 渐变 / 地面棋盘格）" aria-label="背景样式">
+        <button type="button" id="bgMenuBtn" class="tool-btn" title="外观主题与渲染视窗背景" aria-label="外观与背景">
           <svg viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="16" rx="2"/>
             <path d="M3 14.5h18"/>
@@ -2629,14 +3484,46 @@
             <circle cx="8.5" cy="9" r="1.6"/>
           </svg>
         </button>
-        <div id="bgPopover" class="bg-popover" role="dialog" aria-label="背景样式设置">
-          <div class="bg-pop-title">快捷背景预设</div>
+        <div id="bgPopover" class="bg-popover" role="dialog" aria-label="外观主题与背景样式设置">
+          <div class="bg-pop-title">界面主题</div>
+          <div class="theme-option-list">
+            <button type="button" class="theme-option-btn active" data-theme-id="dark">
+              <span class="theme-swatch-strip">
+                <i style="background:#0f1117"></i>
+                <i style="background:#161922"></i>
+                <i style="background:#38bdf8"></i>
+              </span>
+              <span class="theme-option-meta">
+                <span class="theme-option-name">深空暗夜</span>
+                <span class="theme-option-sub">OBSIDIAN DARK</span>
+              </span>
+              <svg class="theme-option-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button type="button" class="theme-option-btn" data-theme-id="lumina">
+              <span class="theme-swatch-strip">
+                <i style="background:#ebe4d8"></i>
+                <i style="background:#c88a52"></i>
+                <i style="background:#1e5f9e"></i>
+              </span>
+              <span class="theme-option-meta">
+                <span class="theme-option-name">流明档案室</span>
+                <span class="theme-option-sub">LUMINA LAB</span>
+              </span>
+              <svg class="theme-option-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+          <div class="bg-pop-row">
+            <label><input type="checkbox" id="themeLinkBgToggle" checked /> 联动切换画布棚拍背景</label>
+          </div>
+          <div class="bg-pop-sep"></div>
+          <div class="bg-pop-title">渲染视窗背景</div>
           <div class="bg-swatches">
             <button type="button" class="bg-swatch" data-top="#0b0e16" data-bottom="#182032" data-grad="1" title="深空暗蓝（默认）" style="background:linear-gradient(180deg,#0b0e16,#182032)"></button>
             <button type="button" class="bg-swatch" data-top="#262a33" data-bottom="#3e4452" data-grad="1" title="棚拍中性灰" style="background:linear-gradient(180deg,#262a33,#3e4452)"></button>
             <button type="button" class="bg-swatch" data-top="#cfd7e3" data-bottom="#eef2f7" data-grad="1" title="明亮工作室浅灰" style="background:linear-gradient(180deg,#cfd7e3,#eef2f7)"></button>
             <button type="button" class="bg-swatch" data-top="#ffffff" data-bottom="#f1f5f9" data-grad="0" title="纯白底色" style="background:#ffffff"></button>
             <button type="button" class="bg-swatch" data-top="#241e2e" data-bottom="#46354d" data-grad="1" title="暖紫二次元暗棚" style="background:linear-gradient(180deg,#241e2e,#46354d)"></button>
+            <button type="button" class="bg-swatch" data-top="#dedad0" data-bottom="#f6f3eb" data-grad="1" title="流明档案暖纸" style="background:linear-gradient(180deg,#dedad0,#f6f3eb)"></button>
           </div>
           <div class="bg-pop-sep"></div>
           <div class="bg-pop-row">
@@ -2781,23 +3668,31 @@
         <button type="button" id="cloudQuickSyncBtn" class="cloud-mini-btn" title="立即双向智能合并同步" style="display:none">↻</button>
         <button type="button" id="cloudSettingsBtn" class="cloud-mini-btn" title="云同步设置与历史快照">⚙</button>
       </div>
-      <div class="sidebar-scroll">
-        <div class="sidebar-section">
-          <div class="section-header">
-            <span class="section-title" id="coursesToggle">▾ 内置课程</span>
-          </div>
-          <div id="coursesList"></div>
-        </div>
-
-        <div class="sidebar-section">
-          <div class="section-header">
-            <span class="section-title" id="worksToggle">▾ 我的作品</span>
-            <div class="section-actions">
-              <button class="icon-btn" id="newWorkBtn" title="新建空白作品">＋作品</button>
-              <button class="icon-btn" id="newFolderBtn" title="新建文件夹">＋文件夹</button>
+      <div class="sidebar-scroll-shell" id="sidebarScrollShell">
+        <div class="sidebar-scroll" id="sidebarScroll">
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span class="section-title" id="coursesToggle">▾ 内置课程</span>
             </div>
+            <div id="coursesList"></div>
           </div>
-          <div id="worksTree"></div>
+
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span class="section-title" id="worksToggle">▾ 我的作品</span>
+              <div class="section-actions">
+                <button class="icon-btn" id="newWorkBtn" title="新建空白作品">＋作品</button>
+                <button class="icon-btn" id="newFolderBtn" title="新建文件夹">＋文件夹</button>
+              </div>
+            </div>
+            <div id="worksTree"></div>
+          </div>
+        </div>
+        <div id="sidebarRatchetRail" class="sidebar-ratchet-rail" aria-hidden="true" title="拖动或点击快速滚动">
+          <div class="sidebar-ratchet-ticks"></div>
+          <div id="sidebarRatchetThumb" class="sidebar-ratchet-thumb">
+            <span class="sidebar-ratchet-knurl"></span>
+          </div>
         </div>
       </div>
       <div class="lumina-nav-wrap">
@@ -4037,6 +4932,89 @@ float4 FragShader(float2 uv, float3 N, float3 L, float3 V, float time, float2 re
 
     loadBgSettings();
     applyBackgroundStyle(false);
+
+    // 界面主题系统（使用 var 避免初始化 TDZ，支持 Monaco + CM6 + 画布背景联动）
+    var THEME_STORAGE_KEY = 'hlsl_playground_theme_v1';
+    var currentUiTheme = 'dark';
+    var themeLinkBg = true;
+    var cmThemeCompartment = null;
+    var cmDarkExt = null;
+    var cmLuminaExt = null;
+
+    var themeLinkBgToggle = document.getElementById('themeLinkBgToggle');
+    var themeOptionButtons = Array.from(document.querySelectorAll('.theme-option-btn'));
+
+    function loadThemeSettings() {
+      try {
+        const raw = localStorage.getItem(THEME_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.theme === 'lumina' || parsed.theme === 'dark') currentUiTheme = parsed.theme;
+        if (typeof parsed.linkBg === 'boolean') themeLinkBg = parsed.linkBg;
+      } catch (_) {}
+    }
+
+    function saveThemeSettings() {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({
+          theme: currentUiTheme,
+          linkBg: themeLinkBg
+        }));
+      } catch (_) {}
+    }
+
+    function applyUiTheme(themeId, options) {
+      const next = themeId === 'lumina' ? 'lumina' : 'dark';
+      const opts = options || {};
+      currentUiTheme = next;
+      document.documentElement.setAttribute('data-theme', next);
+      themeOptionButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.themeId === next);
+      });
+      if (themeLinkBgToggle) themeLinkBgToggle.checked = themeLinkBg;
+
+      if (window.monaco && monacoReady) {
+        window.monaco.editor.setTheme(next === 'lumina' ? 'hlsl-lumina' : 'hlsl-dark');
+      }
+      if (cmReady && cmView && cmThemeCompartment && cmDarkExt && cmLuminaExt) {
+        cmView.dispatch({
+          effects: cmThemeCompartment.reconfigure(next === 'lumina' ? cmLuminaExt : cmDarkExt)
+        });
+      }
+
+      if (opts.userTriggered && themeLinkBg) {
+        if (next === 'lumina') {
+          state.bgTopColor = '#dedad0';
+          state.bgBottomColor = '#f6f3eb';
+          state.bgGradient = true;
+        } else {
+          state.bgTopColor = '#0b0e16';
+          state.bgBottomColor = '#182032';
+          state.bgGradient = true;
+        }
+        applyBackgroundStyle(true);
+      }
+
+      if (opts.persist !== false) saveThemeSettings();
+      if (opts.userTriggered && typeof showStatusMessage === 'function') {
+        showStatusMessage(next === 'lumina' ? '✓ 已切换至「流明档案室」主题' : '✓ 已切换至「深空暗夜」主题');
+      }
+    }
+
+    loadThemeSettings();
+    applyUiTheme(currentUiTheme, { persist: false, userTriggered: false });
+
+    themeOptionButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyUiTheme(btn.dataset.themeId, { userTriggered: true, persist: true });
+      });
+    });
+    if (themeLinkBgToggle) {
+      themeLinkBgToggle.addEventListener('change', () => {
+        themeLinkBg = themeLinkBgToggle.checked;
+        saveThemeSettings();
+      });
+    }
 
     if (bgMenuBtn && bgPopover) {
       bgMenuBtn.addEventListener('click', (e) => {
@@ -5454,6 +6432,35 @@ void main() {
         }
       });
 
+      monaco.editor.defineTheme('hlsl-lumina', {
+        base: 'vs',
+        inherit: true,
+        rules: [
+          { token: 'comment', foreground: '847f73', fontStyle: 'italic' },
+          { token: 'keyword', foreground: '9f4a28', fontStyle: 'bold' },
+          { token: 'type', foreground: '1e5f9e' },
+          { token: 'predefined', foreground: '8c5a18' },
+          { token: 'variable.predefined', foreground: '2e6f52', fontStyle: 'bold' },
+          { token: 'number', foreground: 'b85c28' },
+          { token: 'number.float', foreground: 'b85c28' },
+          { token: 'operator', foreground: '56544a' }
+        ],
+        colors: {
+          'editor.background': '#faf8f3',
+          'editor.foreground': '#191c16',
+          'editor.lineHighlightBackground': '#f1ece1',
+          'editorLineNumber.foreground': '#9a9486',
+          'editorLineNumber.activeForeground': '#9f6a38',
+          'editorCursor.foreground': '#c88a52',
+          'editor.selectionBackground': '#e5d2ba',
+          'editorSuggestWidget.background': '#faf8f3',
+          'editorSuggestWidget.border': '#d6cfc2',
+          'editorSuggestWidget.selectedBackground': '#ebe4d8',
+          'editorHoverWidget.background': '#faf8f3',
+          'editorHoverWidget.border': '#d6cfc2'
+        }
+      });
+
       // 自动补全提供器
       monaco.languages.registerCompletionItemProvider('hlsl', {
         triggerCharacters: ['.'],
@@ -6372,7 +7379,7 @@ void main() {
         monacoEditor = monaco.editor.create(monacoContainer, {
           value: editor.value,
           language: 'hlsl',
-          theme: 'hlsl-dark',
+          theme: currentUiTheme === 'lumina' ? 'hlsl-lumina' : 'hlsl-dark',
           automaticLayout: true,
           fontSize: 13,
           lineHeight: 21,
@@ -6524,13 +7531,59 @@ void main() {
             import('@codemirror/theme-one-dark')
           ]);
 
-          const { EditorState } = stateMod;
+          const { EditorState, Compartment } = stateMod;
           const { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } = viewMod;
-          const { indentOnInput, bracketMatching } = langMod;
+          const { indentOnInput, bracketMatching, defaultHighlightStyle, syntaxHighlighting } = langMod;
           const { defaultKeymap, history, historyKeymap, indentWithTab } = cmdMod;
           const { autocompletion, closeBrackets, completionKeymap } = acMod;
           const { cpp } = cppMod;
           const { oneDark } = themeMod;
+
+          cmThemeCompartment = new Compartment();
+          cmDarkExt = oneDark;
+          const cmLuminaUiTheme = EditorView.theme({
+            '&': {
+              color: '#191c16',
+              backgroundColor: '#faf8f3'
+            },
+            '.cm-content': {
+              caretColor: '#c88a52'
+            },
+            '.cm-cursor, .cm-dropCursor': {
+              borderLeftColor: '#c88a52'
+            },
+            '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+              backgroundColor: '#e5d2ba'
+            },
+            '.cm-gutters': {
+              backgroundColor: '#f3efe7',
+              color: '#8f897c',
+              borderRight: '1px solid rgba(25, 28, 22, 0.12)'
+            },
+            '.cm-activeLine': {
+              backgroundColor: '#f1ece1'
+            },
+            '.cm-activeLineGutter': {
+              backgroundColor: '#ebe4d8',
+              color: '#9f6a38'
+            },
+            '.cm-tooltip': {
+              backgroundColor: '#faf8f3',
+              border: '1px solid #d6cfc2',
+              color: '#191c16'
+            },
+            '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+              backgroundColor: '#ebe4d8',
+              color: '#191c16'
+            },
+            '.cm-matchingBracket': {
+              backgroundColor: 'rgba(200, 138, 82, 0.24)',
+              outline: '1px solid rgba(159, 106, 56, 0.45)'
+            }
+          }, { dark: false });
+          cmLuminaExt = (syntaxHighlighting && defaultHighlightStyle)
+            ? [cmLuminaUiTheme, syntaxHighlighting(defaultHighlightStyle, { fallback: true })]
+            : [cmLuminaUiTheme];
 
           const startState = EditorState.create({
             doc: getEditorCode(),
@@ -6543,7 +7596,7 @@ void main() {
               bracketMatching(),
               closeBrackets(),
               cpp(),
-              oneDark,
+              cmThemeCompartment.of(currentUiTheme === 'lumina' ? cmLuminaExt : cmDarkExt),
               autocompletion({ override: [buildCMCompletions] }),
               keymap.of([
                 { key: 'Mod-Enter', run: () => { compileCurrent(); return true; } },
@@ -11648,6 +12701,107 @@ ${debugBlock}
       });
     }
 
+    // 初始化左侧栏「流明档案库 · 棘轮游标刻度滚动轨」
+    function initSidebarRatchetScrollbar() {
+      const scrollEl = document.getElementById('sidebarScroll');
+      const railEl = document.getElementById('sidebarRatchetRail');
+      const thumbEl = document.getElementById('sidebarRatchetThumb');
+      if (!scrollEl || !railEl || !thumbEl) return;
+
+      let dragState = null;
+
+      function getMetrics() {
+        const railH = railEl.clientHeight;
+        const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+        if (railH <= 0 || maxScroll <= 1) {
+          return { idle: true, railH, maxScroll: 0, thumbH: 0, maxThumbTop: 0, thumbTop: 0 };
+        }
+        const ratio = scrollEl.clientHeight / Math.max(1, scrollEl.scrollHeight);
+        const thumbH = Math.max(26, Math.min(Math.floor(railH * 0.58), Math.round(railH * ratio)));
+        const maxThumbTop = Math.max(0, railH - thumbH);
+        const progress = Math.max(0, Math.min(1, scrollEl.scrollTop / maxScroll));
+        return { idle: false, railH, maxScroll, thumbH, maxThumbTop, thumbTop: progress * maxThumbTop };
+      }
+
+      function syncRatchet() {
+        const m = getMetrics();
+        railEl.classList.toggle('is-idle', m.idle);
+        if (m.idle) return;
+        thumbEl.style.height = m.thumbH + 'px';
+        thumbEl.style.transform = `translateY(${m.thumbTop.toFixed(1)}px)`;
+        railEl.style.setProperty('--knurl-offset', `${-Math.round(scrollEl.scrollTop * 0.45)}px`);
+      }
+
+      scrollEl.addEventListener('scroll', syncRatchet, { passive: true });
+      window.addEventListener('resize', syncRatchet);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(syncRatchet);
+        ro.observe(scrollEl);
+        ro.observe(railEl);
+      }
+      if (typeof MutationObserver !== 'undefined') {
+        const mo = new MutationObserver(() => requestAnimationFrame(syncRatchet));
+        mo.observe(scrollEl, { childList: true, subtree: true, attributes: true });
+      }
+
+      railEl.addEventListener('pointerdown', (e) => {
+        const m = getMetrics();
+        if (m.idle) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const railRect = railEl.getBoundingClientRect();
+        const thumbRect = thumbEl.getBoundingClientRect();
+        const hitThumb = e.target === thumbEl || thumbEl.contains(e.target);
+
+        let startTop = m.thumbTop;
+        if (!hitThumb) {
+          const clickY = e.clientY - railRect.top - m.thumbH * 0.5;
+          startTop = Math.max(0, Math.min(m.maxThumbTop, clickY));
+          scrollEl.scrollTop = m.maxThumbTop > 0 ? (startTop / m.maxThumbTop) * m.maxScroll : 0;
+          syncRatchet();
+        } else {
+          startTop = thumbRect.top - railRect.top;
+        }
+
+        dragState = {
+          pointerId: e.pointerId,
+          startY: e.clientY,
+          startTop,
+          maxThumbTop: m.maxThumbTop,
+          maxScroll: m.maxScroll
+        };
+        railEl.classList.add('is-dragging');
+        if (railEl.setPointerCapture) {
+          try { railEl.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      railEl.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dy = e.clientY - dragState.startY;
+        const nextTop = Math.max(0, Math.min(dragState.maxThumbTop, dragState.startTop + dy));
+        scrollEl.scrollTop = dragState.maxThumbTop > 0
+          ? (nextTop / dragState.maxThumbTop) * dragState.maxScroll
+          : 0;
+        syncRatchet();
+      });
+
+      function endDrag(e) {
+        if (!dragState) return;
+        if (e && e.pointerId != null && e.pointerId !== dragState.pointerId) return;
+        if (railEl.releasePointerCapture && dragState.pointerId != null) {
+          try { railEl.releasePointerCapture(dragState.pointerId); } catch (_) {}
+        }
+        dragState = null;
+        railEl.classList.remove('is-dragging');
+      }
+      railEl.addEventListener('pointerup', endDrag);
+      railEl.addEventListener('pointercancel', endDrag);
+
+      requestAnimationFrame(syncRatchet);
+      setTimeout(syncRatchet, 180);
+    }
+
     // 初始化：恢复本地作品库并打开上次文档（默认第 4 课），手机触屏优先加载 CodeMirror 6，桌面端加载 Monaco
     loadLibrary();
     loadCloudAuth();
@@ -11655,6 +12809,7 @@ ${debugBlock}
     const initialCollapsed = isVerticalLayout() ? true : library.sidebarCollapsed;
     setSidebarCollapsed(initialCollapsed, false);
     openItem(library.activeRef.kind, library.activeRef.id);
+    initSidebarRatchetScrollbar();
     if (CLOUD_API_BASE && cloudAuthState) {
       setTimeout(() => cloudSync('merge', { silent: true }), 600);
     }
